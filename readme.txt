@@ -97,13 +97,15 @@ Para ejecutar las pruebas funcionales de los Requerimientos 1, 2, 3 y 4:
 
         php artisan test
 
-Resultado: 15 tests aprobados (80 aserciones), cubriendo:
+Resultado: 17 tests aprobados (102 aserciones), cubriendo:
 - Login exitoso de los 5 roles y rechazo de credenciales erroneas.
 - Listado de 22 comunas y 15 corregimientos de Cali.
 - Filtro estricto de barrios por comuna (integridad territorial).
 - Listado de las 8 sedes oficiales en comunas 1, 6, 7, 13, 14, 17, 20 y 21.
 - Radicacion georreferenciada con calculo automatico de +15 dias (politica).
 - Bloqueo y rechazo 422 si el barrio no pertenece a la comuna elegida.
+- Bloqueo y rechazo 422 ante georreferenciacion fuera de Cali o en municipios vecinos.
+- Validacion sintactica y territorial de direcciones exclusivas de Cali.
 - Bitacora diaria del enrutador con consolidados metricos.
 - Control de acceso por roles y proteccion de endpoints.
 
