@@ -30,7 +30,7 @@
                     <i class="fa-solid fa-lock"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold text-slate-900">Iniciar Sesión</h1>
+                    <h1 class="text-xl font-bold text-slate-900">Iniciar Sesión uwu</h1>
                 </div>
             </div>
 
