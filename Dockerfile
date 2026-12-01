@@ -4,7 +4,7 @@
 # Sub-Agente 4: DevOps_Agent
 # =====================================================================
 
-FROM php:8.2-apache
+FROM php:8.4-apache
 
 # Metadatos institucionales
 LABEL maintainer="Equipo de Ingeniería de Software - Encuestas Cali"
