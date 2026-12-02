@@ -1,7 +1,7 @@
 # =====================================================================
 # SISTEMA DE GESTIÓN Y GEORREFERENCIACIÓN DE ENCUESTAS - SANTIAGO DE CALI
-# DOCKER COMPOSE ORCHESTRATION (APP LARAVEL + MYSQL 8.0)
-# Sub-Agente 4: DevOps_Agent
+# DOCKER COMPOSE ORCHESTRATION (APP LARAVEL + MYSQL 8.0) - ENTREGA 2
+# Sub-Agente 4: DevOps_Sprint2_Agent
 # =====================================================================
 
 services:
@@ -19,9 +19,7 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # Precarga de Scripts SQL exigidos en la rúbrica (schema.sql y data.sql)
-      - ./database/sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./database/sql/data.sql:/docker-entrypoint-initdb.d/02_data.sql:ro
+      # Las tablas y seeders se crean vía docker/entrypoint.sh (artisan migrate --seed); schema.sql/data.sql quedan en database/sql/ como respaldo DDL/DML.
     networks:
       - cali_network
     healthcheck:
@@ -31,8 +29,9 @@ services:
       retries: 10
       start_period: 15s
 
-  # Servicio 2: Aplicación Web Laravel (PHP 8.2 + Apache + Leaflet RIA)
+  # Servicio 2: Aplicación Web Laravel (PHP 8.3 + Apache + Leaflet RIA + DomPDF)
   app:
+    image: encuestas-cali:2.0-entrega2
     build:
       context: .
       dockerfile: Dockerfile
@@ -42,6 +41,7 @@ services:
       - "8000:80"
     environment:
       APP_NAME: "EncuestasCali"
+      APP_VERSION: "2.0-entrega2"
       APP_ENV: local
       APP_KEY: "base64:9YqW+q6F7j8K5nL2mP0rT3vX1aC4eF6hI8kM0oP2s4U="
       APP_DEBUG: "true"
@@ -57,6 +57,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - cali_network
 
