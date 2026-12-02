@@ -59,18 +59,19 @@ jobs:
 
       - name: Configurar Variables de Entorno de Pruebas
         run: |
-          cp .env.example .env.testing
-          php artisan key:generate --env=testing
+          cp .env.example .env
+          php artisan key:generate --force
 
       - name: Ejecutar Migraciones y Precarga de Datos de Entrega 1
-        run: php artisan migrate:fresh --seed --env=testing
+        run: php artisan migrate:fresh --seed --force
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
 
       - name: Ejecutar Suite Completa de Pruebas PHPUnit (Req 1, 2, 3 y 4)
-        run: php artisan test --env=testing
+        run: php artisan test --without-tty
         env:
+          APP_ENV: testing
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
 
