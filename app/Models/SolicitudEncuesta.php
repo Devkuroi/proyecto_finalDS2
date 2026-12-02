@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Carbon\Carbon;
 
 class SolicitudEncuesta extends Model
@@ -66,8 +67,7 @@ class SolicitudEncuesta extends Model
 
             if (empty($solicitud->radicado_codigo)) {
                 $fechaStr = Carbon::parse($solicitud->fecha_radicacion)->format('Ymd');
-                $countHoy = static::whereDate('fecha_radicacion', Carbon::parse($solicitud->fecha_radicacion)->toDateString())->count() + 1;
-                $solicitud->radicado_codigo = sprintf('SOL-%s-%04d', $fechaStr, $countHoy);
+                $solicitud->radicado_codigo = 'SOL-' . $fechaStr . '-' . strtoupper(bin2hex(random_bytes(3)));
             }
         });
     }
@@ -90,6 +90,11 @@ class SolicitudEncuesta extends Model
     public function usuarioVentanilla(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_ventanilla_id');
+    }
+
+    public function hojaRutaDetalle(): HasOne
+    {
+        return $this->hasOne(HojaRutaDetalle::class, 'solicitud_id');
     }
 
     public function getNombreCompletoAttribute(): string
