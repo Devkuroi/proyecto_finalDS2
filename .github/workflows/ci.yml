@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['8.2', '8.3']
+        php-version: ['8.4']
 
     services:
       mysql:
@@ -37,7 +37,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, bcmath, zip, sqlite3, pdo_sqlite
+          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, bcmath, zip, gd, sqlite3, pdo_sqlite
           coverage: xdebug
 
       - name: Validar composer.json y composer.lock
@@ -59,18 +59,19 @@ jobs:
 
       - name: Configurar Variables de Entorno de Pruebas
         run: |
-          cp .env.example .env.testing
-          php artisan key:generate --env=testing
+          cp .env.example .env
+          php artisan key:generate --force
 
       - name: Ejecutar Migraciones y Precarga de Datos de Entrega 1
-        run: php artisan migrate:fresh --seed --env=testing
+        run: php artisan migrate:fresh --seed --force
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
 
       - name: Ejecutar Suite Completa de Pruebas PHPUnit (Req 1, 2, 3 y 4)
-        run: php artisan test --env=testing
+        run: php artisan test --without-tty
         env:
+          APP_ENV: testing
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
 

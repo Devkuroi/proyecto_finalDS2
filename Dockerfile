@@ -1,21 +1,23 @@
 # =====================================================================
 # SISTEMA DE GESTIÓN Y GEORREFERENCIACIÓN DE ENCUESTAS - SANTIAGO DE CALI
-# DOCKERFILE MULTI-ETAPA REPRODUCIBLE (PHP 8.2 + APACHE)
-# Sub-Agente 4: DevOps_Agent
+# DOCKERFILE MULTI-ETAPA REPRODUCIBLE (PHP 8.4 + APACHE + DOMPDF GD)
+# Sub-Agente 4: DevOps_Sprint2_Agent
 # =====================================================================
 
 FROM php:8.4-apache
 
 # Metadatos institucionales
 LABEL maintainer="Equipo de Ingeniería de Software - Encuestas Cali"
-LABEL version="1.0-entrega1"
-LABEL description="Sistema de Gestión y Georreferenciación de Encuestas Domiciliarias Cali"
+LABEL version="2.0-entrega2"
+LABEL description="Sistema Completo de Gestión y Georreferenciación de Encuestas Domiciliarias Cali (Entregas 1 y 2)"
 
-# Instalar dependencias del sistema operativo y extensiones requeridas de PHP
+# Instalar dependencias del sistema operativo y extensiones requeridas de PHP (incluyendo GD para DomPDF)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
     libpng-dev \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
@@ -23,9 +25,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     netcat-openbsd \
     default-mysql-client \
-    && docker-php-ext-install pdo pdo_mysql mbstring zip bcmath opcache \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo pdo_mysql mbstring zip bcmath opcache xml gd \
     && a2enmod rewrite \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Configurar límite de memoria PHP adecuado para generación de reportes PDF con DomPDF
+RUN echo "memory_limit=256M" > /usr/local/etc/php/conf.d/memory.ini
 
 # Instalar Composer desde imagen oficial
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
