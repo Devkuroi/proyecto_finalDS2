@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['8.2', '8.3']
+        php-version: ['8.3', '8.4']
 
     services:
       mysql:
@@ -37,7 +37,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, bcmath, zip, sqlite3, pdo_sqlite
+          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, bcmath, zip, gd, sqlite3, pdo_sqlite
           coverage: xdebug
 
       - name: Validar composer.json y composer.lock

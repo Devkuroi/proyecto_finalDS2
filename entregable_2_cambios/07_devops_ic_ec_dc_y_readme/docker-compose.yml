@@ -1,0 +1,75 @@
+# =====================================================================
+# SISTEMA DE GESTIÓN Y GEORREFERENCIACIÓN DE ENCUESTAS - SANTIAGO DE CALI
+# DOCKER COMPOSE ORCHESTRATION (APP LARAVEL + MYSQL 8.0) - ENTREGA 2
+# Sub-Agente 4: DevOps_Sprint2_Agent
+# =====================================================================
+
+services:
+  # Servicio 1: Base de Datos MySQL 8.0 con Precarga Automática de Esquema y Datos
+  db:
+    image: mysql:8.0
+    container_name: encuestas_cali_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secure_cali
+      MYSQL_DATABASE: gestion_encuestas_cali
+      MYSQL_USER: cali_user
+      MYSQL_PASSWORD: cali_pass_secure
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Las tablas y seeders se crean vía docker/entrypoint.sh (artisan migrate --seed); schema.sql/data.sql quedan en database/sql/ como respaldo DDL/DML.
+    networks:
+      - cali_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_secure_cali"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # Servicio 2: Aplicación Web Laravel (PHP 8.3 + Apache + Leaflet RIA + DomPDF)
+  app:
+    image: encuestas-cali:2.0-entrega2
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: encuestas_cali_app
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      APP_NAME: "EncuestasCali"
+      APP_VERSION: "2.0-entrega2"
+      APP_ENV: local
+      APP_KEY: "base64:9YqW+q6F7j8K5nL2mP0rT3vX1aC4eF6hI8kM0oP2s4U="
+      APP_DEBUG: "true"
+      APP_URL: "http://localhost:8000"
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: gestion_encuestas_cali
+      DB_USERNAME: cali_user
+      DB_PASSWORD: cali_pass_secure
+      SESSION_DRIVER: database
+      QUEUE_CONNECTION: sync
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - cali_network
+
+networks:
+  cali_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

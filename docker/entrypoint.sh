@@ -18,9 +18,16 @@ if [ -z "$APP_KEY" ]; then
     php artisan key:generate --force
 fi
 
-# Ejecutar migraciones y precarga de catálogos territoriales y sedes
-echo "Ejecutando migraciones y precarga de datos..."
-php artisan migrate --force --seed
+# Ejecutar migraciones y precargar datos solo si la base de datos está vacía
+echo "Ejecutando migraciones..."
+php artisan migrate --force
+
+SEDES_COUNT=$(php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\PuntoAtencion::count();' 2>/dev/null || echo "0")
+
+if [ "$SEDES_COUNT" = "0" ]; then
+    echo "Base de datos vacía: ejecutando DatabaseSeeder..."
+    php artisan db:seed --force
+fi
 
 # Limpiar y optimizar cachés
 echo "Optimizando rutas y configuración..."
