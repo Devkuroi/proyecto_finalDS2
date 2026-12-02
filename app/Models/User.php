@@ -53,6 +53,21 @@ class User extends Authenticatable
         return $this->hasMany(SolicitudEncuesta::class, 'usuario_ventanilla_id');
     }
 
+    public function hojasRutaComoEncuestador(): HasMany
+    {
+        return $this->hasMany(HojaRuta::class, 'encuestador_id');
+    }
+
+    public function hojasRutaComoEnrutador(): HasMany
+    {
+        return $this->hasMany(HojaRuta::class, 'enrutador_id');
+    }
+
+    public function hojasRutaEntregadas(): HasMany
+    {
+        return $this->hasMany(HojaRuta::class, 'entregado_por_ventanilla_id');
+    }
+
     public function hasRole(string $nombreRol): bool
     {
         return $this->rol && strtoupper($this->rol->nombre) === strtoupper($nombreRol);

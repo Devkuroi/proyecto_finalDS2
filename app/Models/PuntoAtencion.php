@@ -40,4 +40,9 @@ class PuntoAtencion extends Model
     {
         return $this->hasMany(SolicitudEncuesta::class, 'punto_atencion_id');
     }
+
+    public function hojasRuta(): HasMany
+    {
+        return $this->hasMany(HojaRuta::class, 'punto_atencion_id');
+    }
 }

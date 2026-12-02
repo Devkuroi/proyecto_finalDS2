@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
         }
 
+        DB::table('hoja_ruta_detalle')->delete();
+        DB::table('hojas_ruta')->delete();
         DB::table('solicitudes_encuesta')->delete();
         DB::table('barrios_veredas')->delete();
         DB::table('comunas_corregimientos')->delete();
@@ -230,6 +232,45 @@ class DatabaseSeeder extends Seeder
                 'punto_atencion_id' => 1,
                 'identificacion' => '1144123006',
                 'telefono' => '3001234506',
+                'activo' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 7,
+                'nombre' => 'Laura Sofía Martínez',
+                'email' => 'encuestador2@cali.gov.co',
+                'password' => $hashPassword,
+                'rol_id' => 3, // ENCUESTADOR (CALI 1)
+                'punto_atencion_id' => 2,
+                'identificacion' => '1144123007',
+                'telefono' => '3001234507',
+                'activo' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 8,
+                'nombre' => 'Andrés Felipe Córdoba',
+                'email' => 'encuestador3@cali.gov.co',
+                'password' => $hashPassword,
+                'rol_id' => 3, // ENCUESTADOR (CALI 13)
+                'punto_atencion_id' => 5,
+                'identificacion' => '1144123008',
+                'telefono' => '3001234508',
+                'activo' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 9,
+                'nombre' => 'Diana Marcela Ortiz',
+                'email' => 'encuestador4@cali.gov.co',
+                'password' => $hashPassword,
+                'rol_id' => 3, // ENCUESTADOR (CALI 6)
+                'punto_atencion_id' => 3,
+                'identificacion' => '1144123009',
+                'telefono' => '3001234509',
                 'activo' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -598,6 +639,88 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now(),
             ],
         ];
+
+        // Solicitudes adicionales Entrega 2 (IDs 10..55 = 55 totales)
+        // [id, daysAgo, nombres, apellidos, celular, direccion, barrio_id, cc_id, lat, lng, punto_id, ventanilla_id, obs]
+        $adicionales = [
+            // Hoy (IDs 10..26 -> +9 originales = 26 radicadas hoy)
+            [10, 0, 'Carlos Eduardo', 'Becerra Lozano', '3152345610', 'Carrera 2 Oeste # 24-18', 2, 1, 3.45640000, -76.56130000, 2, 3, 'Vivienda familiar sector Vista Hermosa'],
+            [11, 0, 'Valentina', 'Rojas Restrepo', '3162345611', 'Avenida 9N # 14-35', 5, 2, 3.45840000, -76.53330000, 1, 2, 'Solicitud radicación Granada'],
+            [12, 0, 'Sebastián', 'Aristizábal Mejía', '3172345612', 'Calle 38N # 6N-20', 8, 2, 3.47540000, -76.52840000, 1, 2, 'Conjunto residencial Chipichape'],
+            [13, 0, 'Camila Andrea', 'Castaño Londoño', '3182345613', 'Carrera 10 # 2-45', 10, 3, 3.44730000, -76.54140000, 1, 2, 'Predio tradicional barrio San Antonio'],
+            [14, 0, 'Juan Pablo', 'Velásquez Duque', '3102345614', 'Calle 2 Oeste # 4-12', 11, 3, 3.45080000, -76.53930000, 1, 2, 'Verificación SISBEN El Peñón'],
+            [15, 0, 'María José', 'Patiño Mosquera', '3112345615', 'Calle 74N # 4N-19', 21, 6, 3.49140000, -76.49140000, 3, 2, 'Sector Floralia norte'],
+            [16, 0, 'Cristian Camilo', 'Agudelo Vargas', '3122345616', 'Carrera 9 # 76-28', 26, 7, 3.46140000, -76.47840000, 4, 2, 'Puerto Mallarino etapa 2'],
+            [17, 0, 'Natalia', 'Hurtado Salcedo', '3132345617', 'Calle 14 # 40-15', 35, 10, 3.42140000, -76.52830000, 1, 2, 'Barrio Departamental'],
+            [18, 0, 'Luis Eduardo', 'Rentería Palacios', '3142345618', 'Carrera 29 # 48-22', 45, 13, 3.42340000, -76.50130000, 5, 2, 'El Vergel distrito Aguablanca'],
+            [19, 0, 'Sandra Patricia', 'Angulo Sinisterra', '3152345619', 'Calle 82 # 26C-10', 49, 14, 3.42930000, -76.48040000, 6, 2, 'Los Naranjos sector oriente'],
+            [20, 0, 'Felipe Andrés', 'Noguera Correa', '3162345620', 'Carrera 98 # 42-60', 59, 17, 3.36840000, -76.52830000, 1, 2, 'Valle del Lili sur de Cali'],
+            [21, 0, 'Paula Andrea', 'Zambrano Muñoz', '3172345621', 'Calle 4B # 34-18', 67, 19, 3.42830000, -76.54440000, 1, 2, 'San Fernando viejo'],
+            [22, 0, 'Brayan Stiven', 'Quinayás Trochez', '3182345622', 'Calle 6 Oeste # 48-25', 72, 20, 3.41640000, -76.55830000, 7, 3, 'Tierra Blanca ladera Comuna 20'],
+            [23, 0, 'Yulieth', 'Grueso Vallecilla', '3192345623', 'Carrera 24 # 122-14', 75, 21, 3.43240000, -76.47140000, 8, 2, 'Desepaz sector 1'],
+            [24, 0, 'Mauricio', 'Llano Echeverry', '3202345624', 'Carrera 105 # 16-40', 79, 22, 3.36140000, -76.53530000, 1, 2, 'Ciudad Jardín sur'],
+            [25, 0, 'Rosa Elena', 'Micolta Arboleda', '3212345625', 'Vereda Pance Cabecera Casa 14', 82, 23, 3.32140000, -76.56440000, 1, 2, 'Zona rural Pance cabecera'],
+            [26, 0, 'Óscar Iván', 'Bolaños Dorado', '3222345626', 'Km 5 Vía La Buitrera Sector Central', 85, 24, 3.36440000, -76.57240000, 1, 2, 'Corregimiento La Buitrera'],
+
+            // Hace 2 a 12 días (IDs 27..49 -> 23 solicitudes vigentes en RADICADA)
+            [27, 2, 'Liliana', 'Cifuentes Erazo', '3153456727', 'Calle 18 Oeste # 6-30', 3, 1, 3.45140000, -76.55230000, 2, 3, 'Patio Bonito parte baja'],
+            [28, 2, 'Andrés Mauricio', 'Gutiérrez Paz', '3163456728', 'Avenida 5N # 21-16', 6, 2, 3.46140000, -76.52930000, 1, 2, 'Barrio Versalles'],
+            [29, 3, 'Claudia Ximena', 'Ocampo Suárez', '3173456729', 'Carrera 12 # 4-28', 12, 3, 3.44430000, -76.53630000, 1, 2, 'San Cayetano centro'],
+            [30, 3, 'Nelson', 'Salazar Bermúdez', '3183456730', 'Calle 68 # 2A-11', 22, 6, 3.47930000, -76.49830000, 3, 2, 'Los Alcázares Comuna 6'],
+            [31, 4, 'Ángela María', 'Córdoba Castro', '3103456731', 'Carrera 11B # 71-09', 27, 7, 3.45830000, -76.49530000, 4, 2, 'Barrio 7 de Agosto'],
+            [32, 4, 'Jhonatan', 'Viveros Mosquera', '3113456732', 'Calle 23 # 44-32', 36, 10, 3.41530000, -76.52230000, 1, 2, 'San Judas Tadeo'],
+            [33, 5, 'Marisol', 'Cuero Lucumí', '3123456733', 'Carrera 28E # 72M-14', 46, 13, 3.41630000, -76.49130000, 5, 2, 'Los Robles Comuna 13'],
+            [34, 5, 'Wilson', 'Estacio Caicedo', '3133456734', 'Calle 96 # 26I-20', 50, 14, 3.43430000, -76.47830000, 6, 2, 'Manuela Beltrán'],
+            [35, 6, 'Beatriz Elena', 'Gallego Ríos', '3143456735', 'Calle 13A # 84-12', 60, 17, 3.37680000, -76.53690000, 1, 2, 'Pasoancho cerca a sede principal'],
+            [36, 6, 'Hernán Darío', 'Valencia Peña', '3153456736', 'Carrera 66 # 10A-24', 61, 17, 3.38840000, -76.53930000, 1, 2, 'Barrio Limonar'],
+            [37, 7, 'Carolina', 'Botero Jiménez', '3163456737', 'Carrera 42 # 5B-15', 68, 19, 3.41730000, -76.54330000, 1, 2, 'Barrio Tequendama'],
+            [38, 7, 'Edison', 'Pizo Hurtado', '3173456738', 'Diagonal 51 # 4-19', 73, 20, 3.42330000, -76.55130000, 7, 3, 'Belisario Caicedo'],
+            [39, 8, 'Luz Dary', 'Balanta Quiñones', '3183456739', 'Calle 108 # 22-35', 77, 21, 3.43630000, -76.47430000, 8, 2, 'Barrio Compartir'],
+            [40, 8, 'Roberto Carlos', 'Holguín Garcés', '3193456740', 'Carrera 118 # 18-50', 81, 22, 3.36840000, -76.54230000, 1, 2, 'Sector Campestre'],
+            [41, 9, 'Gloria Amparo', 'Ibarra Gómez', '3203456741', 'Vereda Montebello Sector El Mirador', 87, 25, 3.47830000, -76.56230000, 2, 3, 'Zona rural Montebello'],
+            [42, 9, 'Héctor Alonso', 'Mina Rojas', '3213456742', 'Vereda Navarro Parcelación Los Mangos', 89, 27, 3.38530000, -76.48230000, 5, 2, 'Corregimiento Navarro'],
+            [43, 10, 'Yolanda', 'Carabalí Moreno', '3223456743', 'Vereda Morgan Finca La Esperanza', 90, 28, 3.34130000, -76.47830000, 1, 2, 'Corregimiento El Hormiguero'],
+            [44, 10, 'Diego Armando', 'Riascos Ortiz', '3153456744', 'Carrera 7N # 71-18', 20, 6, 3.48640000, -76.49540000, 3, 2, 'Los Guaduales'],
+            [45, 11, 'Mónica Liliana', 'Arango Torres', '3163456745', 'Calle 72R # 28D-40', 44, 13, 3.41840000, -76.49620000, 5, 2, 'El Poblado II'],
+            [46, 11, 'Fabián', 'Tenorio Candelo', '3173456746', 'Carrera 26P # 106-12', 51, 14, 3.42140000, -76.48530000, 6, 2, 'Las Orquídeas'],
+            [47, 11, 'Karen Vanessa', 'Cuero Perlaza', '3183456747', 'Calle 123 # 28D-16', 76, 21, 3.42730000, -76.47080000, 8, 2, 'Potrero Grande'],
+            [48, 12, 'Gustavo Adolfo', 'Mera León', '3193456748', 'Avenida 7 Oeste # 16-22', 4, 1, 3.45930000, -76.54930000, 2, 3, 'Bajo Aguacatal'],
+            [49, 12, 'Esperanza', 'Chávez Urbano', '3203456749', 'Vereda San Francisco Km 18 Vía Pance', 84, 23, 3.31540000, -76.57830000, 1, 2, 'Zona rural San Francisco Pance'],
+
+            // Por vencer en <= 3 días: radicadas hace 13 días (IDs 50..52)
+            [50, 13, 'Orlando', 'Navia Bastidas', '3154567850', 'Carrera 34 # 15-42', 37, 10, 3.42530000, -76.52430000, 1, 2, 'Cristóbal Colón - próxima a vencer'],
+            [51, 13, 'Adriana Lucía', 'Varela Osorio', '3164567851', 'Calle 3 Oeste # 26-18', 69, 19, 3.43530000, -76.54630000, 1, 2, 'Miraflores - próxima a vencer'],
+            [52, 13, 'Javier Andrés', 'Solís Escobar', '3174567852', 'Sector Altos de La Buitrera Lote 8', 86, 24, 3.35830000, -76.58130000, 1, 2, 'La Buitrera - próxima a vencer'],
+
+            // Vencidas > 15 días: radicadas hace 16, 17 y 18 días (IDs 53..55)
+            [53, 16, 'Martha Lucía', 'Sánchez Franco', '3184567853', 'Calle 66 # 7C-21', 28, 7, 3.46830000, -76.49330000, 4, 2, 'Las Ceibas - vencida >15 días'],
+            [54, 17, 'Rodrigo', 'Burbano Imbachí', '3104567854', 'Carrera 54 # 5 Oeste-14', 74, 20, 3.42630000, -76.55930000, 7, 3, 'La Sultana - vencida >15 días'],
+            [55, 18, 'Nubia Stella', 'Caicedo Guerrero', '3114567855', 'Calle 14 # 56-30', 62, 17, 3.39530000, -76.53630000, 1, 2, 'Primero de Mayo - vencida >15 días'],
+        ];
+
+        foreach ($adicionales as [$id, $daysAgo, $nombres, $apellidos, $celular, $direccion, $barrioId, $ccId, $lat, $lng, $puntoId, $ventId, $obs]) {
+            $fechaRad = $hoy->copy()->subDays($daysAgo)->subHours(($id % 5) + 1);
+            $solicitudes[] = [
+                'id' => $id,
+                'radicado_codigo' => sprintf('SOL-%s-%04d', $fechaRad->format('Ymd'), $id),
+                'nombres_solicitante' => $nombres,
+                'apellidos_solicitante' => $apellidos,
+                'celular' => $celular,
+                'direccion' => $direccion,
+                'barrio_id' => $barrioId,
+                'comuna_corregimiento_id' => $ccId,
+                'latitud' => $lat,
+                'longitud' => $lng,
+                'punto_atencion_id' => $puntoId,
+                'usuario_ventanilla_id' => $ventId,
+                'fecha_radicacion' => $fechaRad->toDateTimeString(),
+                'fecha_limite' => $fechaRad->copy()->addDays(15)->toDateString(),
+                'estado' => 'RADICADA',
+                'observaciones' => $obs,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
 
         DB::table('solicitudes_encuesta')->insert($solicitudes);
 
