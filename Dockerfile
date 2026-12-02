@@ -1,10 +1,10 @@
 # =====================================================================
 # SISTEMA DE GESTIÓN Y GEORREFERENCIACIÓN DE ENCUESTAS - SANTIAGO DE CALI
-# DOCKERFILE MULTI-ETAPA REPRODUCIBLE (PHP 8.3 + APACHE + DOMPDF GD)
+# DOCKERFILE MULTI-ETAPA REPRODUCIBLE (PHP 8.4 + APACHE + DOMPDF GD)
 # Sub-Agente 4: DevOps_Sprint2_Agent
 # =====================================================================
 
-FROM php:8.3-apache
+FROM php:8.4-apache
 
 # Metadatos institucionales
 LABEL maintainer="Equipo de Ingeniería de Software - Encuestas Cali"
