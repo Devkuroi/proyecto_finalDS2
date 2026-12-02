@@ -9,10 +9,21 @@ use App\Models\SolicitudEncuesta;
 use App\Models\ComunaCorregimiento;
 use App\Models\BarrioVereda;
 use App\Models\PuntoAtencion;
+use App\Models\HojaRuta;
 use Carbon\Carbon;
 
 class VentanillaController extends Controller
 {
+    public const MUNICIPIOS_AJENOS = [
+        'bogota', 'bogotá', 'medellin', 'medellín', 'barranquilla', 'bucaramanga',
+        'cartagena', 'pereira', 'manizales', 'pasto', 'popayan', 'popayán',
+        'yumbo', 'jamundi', 'jamundí', 'palmira', 'candelaria', 'buenaventura',
+        'tulua', 'tuluá', 'buga', 'cartago', 'armenia', 'ibague', 'ibagué',
+        'cúcuta', 'cucuta', 'valledupar', 'villavicencio', 'santa marta',
+        'puerto tejada', 'puertotejada', 'villagorgona', 'poblado campestre',
+        'acopi', 'arroyohondo', 'dagua', 'la cumbre', 'vijes', 'pradera', 'florida',
+    ];
+
     /**
      * Muestra la vista de radicación en ventanilla con formulario interactivo y Leaflet GIS
      */
@@ -24,6 +35,9 @@ class VentanillaController extends Controller
             ->orderByRaw('CASE WHEN numero IS NULL THEN 999 ELSE numero END ASC')
             ->orderBy('nombre')
             ->get();
+
+        $barriosCatalogo = BarrioVereda::orderBy('nombre')
+            ->get(['id', 'comuna_corregimiento_id', 'tipo', 'nombre', 'latitud_referencia', 'longitud_referencia']);
 
         $puntosAtencion = PuntoAtencion::where('activo', 1)
             ->orderByDesc('es_principal')
@@ -41,7 +55,7 @@ class VentanillaController extends Controller
             ->take(10)
             ->get();
 
-        return view('ventanilla.index', compact('usuario', 'comunas', 'puntosAtencion', 'puntoAtencionPredeterminado', 'solicitudesHoy'));
+        return view('ventanilla.index', compact('usuario', 'comunas', 'barriosCatalogo', 'puntosAtencion', 'puntoAtencionPredeterminado', 'solicitudesHoy'));
     }
 
     /**
@@ -58,7 +72,7 @@ class VentanillaController extends Controller
             'barrio_id' => ['required', 'integer', 'exists:barrios_veredas,id'],
             'latitud' => ['required', 'numeric', 'between:3.30000000,3.53000000'],
             'longitud' => ['required', 'numeric', 'between:-76.65000000,-76.46500000'],
-            'punto_atencion_id' => ['required', 'integer', 'exists:puntos_atencion,id'],
+            'punto_atencion_id' => ['nullable', 'integer', 'exists:puntos_atencion,id'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
         ], [
             'nombres_solicitante.required' => 'El nombre del solicitante es obligatorio.',
@@ -72,7 +86,7 @@ class VentanillaController extends Controller
             'latitud.between' => 'La ubicación seleccionada está fuera de Santiago de Cali. Solo se permite georreferenciar predios dentro de Cali.',
             'longitud.required' => 'Debe georreferenciar el predio en el mapa interactivo (longitud requerida).',
             'longitud.between' => 'La ubicación seleccionada está fuera de Santiago de Cali. Solo se permite georreferenciar predios dentro de Cali.',
-            'punto_atencion_id.required' => 'El punto de atención institucional es obligatorio.',
+            'punto_atencion_id.exists' => 'El punto de atención institucional no es válido.',
         ]);
 
         // Validación estricta de exclusividad geográfica en Santiago de Cali (evita otros municipios)
@@ -122,18 +136,13 @@ class VentanillaController extends Controller
             $fechaLimite = $ahora->copy()->addDays(15)->toDateString(); // Política institucional: +15 días calendario
             $fechaCodigo = $ahora->format('Ymd');
 
-            // Generar código único correlativo por día
-            $consecutivo = SolicitudEncuesta::whereDate('fecha_radicacion', $ahora->toDateString())->count() + 1;
-            $radicadoCodigo = sprintf('SOL-%s-%04d', $fechaCodigo, $consecutivo);
-
-            // Asegurar unicidad si existe colisión
-            while (SolicitudEncuesta::where('radicado_codigo', $radicadoCodigo)->exists()) {
-                $consecutivo++;
-                $radicadoCodigo = sprintf('SOL-%s-%04d', $fechaCodigo, $consecutivo);
-            }
+            $usuario = Auth::user();
+            $puntoAtencionAtencionId = ($usuario && $usuario->punto_atencion_id)
+                ? (int) $usuario->punto_atencion_id
+                : (int) ($validated['punto_atencion_id'] ?? PuntoAtencion::where('es_principal', true)->value('id') ?? 1);
 
             $solicitud = new SolicitudEncuesta();
-            $solicitud->radicado_codigo = $radicadoCodigo;
+            $solicitud->radicado_codigo = 'TMP-' . bin2hex(random_bytes(8));
             $solicitud->nombres_solicitante = trim($validated['nombres_solicitante']);
             $solicitud->apellidos_solicitante = trim($validated['apellidos_solicitante']);
             $solicitud->celular = trim($validated['celular']);
@@ -142,13 +151,16 @@ class VentanillaController extends Controller
             $solicitud->barrio_id = $validated['barrio_id'];
             $solicitud->latitud = $validated['latitud'];
             $solicitud->longitud = $validated['longitud'];
-            $solicitud->punto_atencion_id = $validated['punto_atencion_id'];
-            $solicitud->usuario_ventanilla_id = Auth::id() ?? 2; // Operador de ventanilla
+            $solicitud->punto_atencion_id = $puntoAtencionAtencionId;
+            $solicitud->usuario_ventanilla_id = $usuario?->id ?? 2; // Operador de ventanilla
             $solicitud->fecha_radicacion = $ahora;
             $solicitud->fecha_limite = $fechaLimite;
             $solicitud->estado = 'RADICADA';
             $solicitud->observaciones = $validated['observaciones'] ?? null;
             $solicitud->save();
+
+            $solicitud->radicado_codigo = sprintf('SOL-%s-%04d', $fechaCodigo, $solicitud->id);
+            $solicitud->saveQuietly();
 
             DB::commit();
 
@@ -184,24 +196,158 @@ class VentanillaController extends Controller
     }
 
     /**
-     * Retorna el listado de solicitudes recientes para actualizar la tabla asíncronamente
+     * Lista las hojas de ruta pendientes de entrega en ventanilla e historial reciente (Req 7)
      */
-    public function solicitudesRecientes(Request $request)
+    public function hojasRutaPendientes(Request $request)
     {
-        $userId = Auth::id();
-        $query = SolicitudEncuesta::with(['barrio', 'comunaCorregimiento', 'puntoAtencion'])
-            ->orderByDesc('fecha_radicacion');
+        $usuario = Auth::user();
+        $incluirEntregadas = $request->has('incluir_entregadas')
+            ? $request->boolean('incluir_entregadas')
+            : true;
 
-        if ($userId) {
-            $query->where('usuario_ventanilla_id', $userId);
+        $relaciones = [
+            'encuestador:id,nombre,email,identificacion,telefono,punto_atencion_id',
+            'enrutador:id,nombre,email',
+            'puntoAtencion:id,nombre,codigo,comuna_numero,direccion,es_principal',
+            'entregadoPorVentanilla:id,nombre,email',
+            'detalles.solicitud.barrio',
+            'detalles.solicitud.comunaCorregimiento',
+        ];
+
+        $aplicarFiltrosSede = function ($query) use ($request, $usuario) {
+            if ($request->filled('punto_atencion_id')) {
+                $query->where('punto_atencion_id', (int) $request->query('punto_atencion_id'));
+            } elseif ($request->boolean('solo_mi_sede') && $usuario->punto_atencion_id) {
+                $query->where('punto_atencion_id', $usuario->punto_atencion_id);
+            }
+        };
+
+        $pendientesQuery = HojaRuta::with($relaciones)
+            ->whereIn('estado', ['GENERADA', 'LISTA_EN_VENTANILLA']);
+        $aplicarFiltrosSede($pendientesQuery);
+        $pendientes = $pendientesQuery
+            ->orderBy('fecha_entrega_programada', 'asc')
+            ->orderByDesc('fecha_creacion')
+            ->get();
+
+        $entregadas = collect();
+        if ($incluirEntregadas) {
+            $entregadasQuery = HojaRuta::with($relaciones)
+                ->whereIn('estado', ['ENTREGADA_ENCUESTADOR', 'EN_CAMPO', 'FINALIZADA']);
+            $aplicarFiltrosSede($entregadasQuery);
+            $entregadas = $entregadasQuery
+                ->orderByDesc('fecha_entrega_real')
+                ->orderByDesc('id')
+                ->take(30)
+                ->get();
         }
-
-        $solicitudes = $query->take(15)->get();
 
         return response()->json([
             'success' => true,
-            'total' => $solicitudes->count(),
-            'data' => $solicitudes,
+            'mi_sede_id' => $usuario->punto_atencion_id,
+            'total_pendientes' => $pendientes->count(),
+            'total_entregadas' => $entregadas->count(),
+            'pendientes' => $pendientes,
+            'entregadas' => $entregadas,
+            'data' => $incluirEntregadas ? $pendientes->concat($entregadas)->values() : $pendientes,
+        ]);
+    }
+
+    /**
+     * Registra la entrega formal en ventanilla de una hoja de ruta al encuestador (Req 7)
+     */
+    public function entregarHojaRuta(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'observaciones_entrega' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'observaciones_entrega.max' => 'Las observaciones de entrega no pueden superar los 1000 caracteres.',
+        ]);
+
+        $ahora = Carbon::now();
+        $observacionesEntrega = isset($validated['observaciones_entrega'])
+            ? trim($validated['observaciones_entrega'])
+            : '';
+
+        $resultado = DB::transaction(function () use ($id, $ahora, $observacionesEntrega) {
+            $hojaRuta = HojaRuta::with('detalles')->where('id', $id)->lockForUpdate()->first();
+
+            if (!$hojaRuta) {
+                return ['status' => 404];
+            }
+
+            if (!in_array($hojaRuta->estado, ['GENERADA', 'LISTA_EN_VENTANILLA'], true)) {
+                return ['status' => 422, 'hoja' => $hojaRuta];
+            }
+
+            $observacionesControl = $hojaRuta->observaciones_control;
+            if ($observacionesEntrega !== '') {
+                $notaEntrega = '[Entrega Ventanilla]: ' . $observacionesEntrega;
+                $observacionesControl = $observacionesControl
+                    ? $observacionesControl . "\n" . $notaEntrega
+                    : $notaEntrega;
+            }
+
+            $hojaRuta->update([
+                'estado' => 'ENTREGADA_ENCUESTADOR',
+                'fecha_entrega_real' => $ahora,
+                'entregado_por_ventanilla_id' => Auth::id(),
+                'observaciones_control' => $observacionesControl,
+            ]);
+
+            $solicitudIds = $hojaRuta->detalles->pluck('solicitud_id')->all();
+            if (!empty($solicitudIds)) {
+                SolicitudEncuesta::whereIn('id', $solicitudIds)->update([
+                    'estado' => 'ASIGNADA',
+                    'updated_at' => $ahora,
+                ]);
+            }
+
+            return ['status' => 200, 'hoja' => $hojaRuta];
+        });
+
+        if ($resultado['status'] === 404) {
+            return response()->json([
+                'success' => false,
+                'message' => 'La hoja de ruta solicitada no fue encontrada.',
+            ], 404);
+        }
+
+        $hojaRuta = $resultado['hoja'];
+
+        if ($resultado['status'] === 422) {
+            return response()->json([
+                'success' => false,
+                'message' => "La hoja de ruta {$hojaRuta->codigo_ruta} no puede entregarse porque su estado actual es {$hojaRuta->estado}.",
+                'errors' => [
+                    'estado' => ['Solo se pueden entregar hojas de ruta en estado GENERADA o LISTA_EN_VENTANILLA.'],
+                ],
+            ], 422);
+        }
+
+        $hojaRuta->load([
+            'encuestador:id,nombre,email,identificacion,telefono,punto_atencion_id',
+            'enrutador:id,nombre,email',
+            'puntoAtencion:id,nombre,codigo,comuna_numero,direccion,es_principal',
+            'entregadoPorVentanilla:id,nombre,email',
+            'detalles.solicitud.barrio',
+            'detalles.solicitud.comunaCorregimiento',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Hoja de ruta {$hojaRuta->codigo_ruta} entregada exitosamente al encuestador.",
+            'data' => $hojaRuta,
+            'comprobante' => [
+                'codigo_ruta' => $hojaRuta->codigo_ruta,
+                'fecha_entrega_real' => $hojaRuta->fecha_entrega_real->format('Y-m-d H:i:s'),
+                'entregado_por' => $hojaRuta->entregadoPorVentanilla?->nombre ?? Auth::user()->nombre,
+                'encuestador' => $hojaRuta->encuestador?->nombre,
+                'encuestador_identificacion' => $hojaRuta->encuestador?->identificacion,
+                'sede' => $hojaRuta->puntoAtencion?->nombre,
+                'total_encuestas' => $hojaRuta->total_encuestas,
+                'observaciones_entrega' => $observacionesEntrega !== '' ? $observacionesEntrega : null,
+            ],
         ]);
     }
 
@@ -220,18 +366,7 @@ class VentanillaController extends Controller
 
         $dirLower = mb_strtolower($dir, 'UTF-8');
 
-        // Municipios o ciudades ajenas a Santiago de Cali
-        $municipiosAjenos = [
-            'bogota', 'bogotá', 'medellin', 'medellín', 'barranquilla', 'bucaramanga',
-            'cartagena', 'pereira', 'manizales', 'pasto', 'popayan', 'popayán',
-            'yumbo', 'jamundi', 'jamundí', 'palmira', 'candelaria', 'buenaventura',
-            'tulua', 'tuluá', 'buga', 'cartago', 'armenia', 'ibague', 'ibagué',
-            'cúcuta', 'cucuta', 'valledupar', 'villavicencio', 'santa marta',
-            'puerto tejada', 'puertotejada', 'villagorgona', 'poblado campestre',
-            'acopi', 'arroyohondo', 'dagua', 'la cumbre', 'vijes', 'pradera', 'florida'
-        ];
-
-        foreach ($municipiosAjenos as $mun) {
+        foreach (self::MUNICIPIOS_AJENOS as $mun) {
             if (preg_match('/\b' . preg_quote($mun, '/') . '\b/u', $dirLower)) {
                 return [
                     'valida' => false,
