@@ -40,9 +40,9 @@
     <style>
         [x-cloak] { display: none !important; }
         .leaflet-popup-content-wrapper { border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        #mapaVentanilla, #mapaBitacora {
-            height: 480px !important;
-            min-height: 420px !important;
+        #mapaVentanilla, #mapaBitacora, #mapaEncuestador, #mapaAdmin {
+            height: 460px !important;
+            min-height: 400px !important;
             width: 100% !important;
         }
     </style>
@@ -80,7 +80,7 @@
                     <nav class="flex items-center space-x-1 sm:space-x-2" aria-label="Navegación principal">
                         @if(Auth::user()->esVentanilla() || Auth::user()->esAdministrador())
                             <a href="{{ route('ventanilla.index') }}"
-                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white transition inline-flex items-center space-x-1.5 border border-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
+                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg {{ request()->routeIs('ventanilla.*') ? 'bg-white/25 border-amber-300/70' : 'bg-white/10 hover:bg-white/20 border-white/15' }} text-white transition inline-flex items-center space-x-1.5 border focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
                                 <i class="fa-solid fa-desktop"></i>
                                 <span class="hidden sm:inline">Ventanilla</span>
                             </a>
@@ -88,17 +88,23 @@
 
                         @if(Auth::user()->esEnrutador() || Auth::user()->esAdministrador())
                             <a href="{{ route('enrutador.bitacora') }}"
-                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white transition inline-flex items-center space-x-1.5 border border-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
+                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg {{ request()->routeIs('enrutador.*') ? 'bg-white/25 border-amber-300/70' : 'bg-white/10 hover:bg-white/20 border-white/15' }} text-white transition inline-flex items-center space-x-1.5 border focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
                                 <i class="fa-solid fa-route"></i>
-                                <span class="hidden sm:inline">Bitácora</span>
+                                <span class="hidden sm:inline">Enrutador</span>
                             </a>
                         @endif
 
-                        @if(Auth::user()->esAdministrador() || Auth::user()->esEncuestador() || Auth::user()->esCalidad())
+                        @if(Auth::user()->esAdministrador() || Auth::user()->esCalidad())
                             <a href="{{ route('dashboard') }}"
-                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white transition inline-flex items-center space-x-1.5 border border-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
-                                <i class="fa-solid fa-id-badge"></i>
-                                <span class="hidden sm:inline">Mi Panel</span>
+                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg {{ request()->routeIs('dashboard') ? 'bg-white/25 border-amber-300/70' : 'bg-white/10 hover:bg-white/20 border-white/15' }} text-white transition inline-flex items-center space-x-1.5 border focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
+                                <i class="fa-solid fa-chart-line"></i>
+                                <span class="hidden sm:inline">Dashboard</span>
+                            </a>
+                        @elseif(Auth::user()->esEncuestador())
+                            <a href="{{ route('dashboard') }}"
+                               class="min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg {{ request()->routeIs('dashboard') ? 'bg-white/25 border-amber-300/70' : 'bg-white/10 hover:bg-white/20 border-white/15' }} text-white transition inline-flex items-center space-x-1.5 border focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-cali-darkblue">
+                                <i class="fa-solid fa-map-pin"></i>
+                                <span class="hidden sm:inline">Mis Rutas</span>
                             </a>
                         @endif
 
@@ -172,6 +178,7 @@
         @yield('content')
     </main>
 
+    @include('components.mapa-sedes-helper')
     @stack('scripts')
 </body>
 </html>

@@ -74,9 +74,21 @@ class TerritorioController extends Controller
             ->orderBy('comuna_numero')
             ->get();
 
+        $coberturaComunas = $puntos->pluck('comuna_numero')
+            ->filter()
+            ->map(fn ($num) => (int) $num)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $sedePrincipal = $puntos->firstWhere('es_principal', true);
+
         return response()->json([
             'success' => true,
             'total' => $puntos->count(),
+            'cobertura_comunas' => $coberturaComunas,
+            'sede_principal_id' => $sedePrincipal?->id,
             'data' => $puntos,
         ]);
     }
